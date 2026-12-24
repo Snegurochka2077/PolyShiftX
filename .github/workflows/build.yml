@@ -1,0 +1,30 @@
+name: Build PolyShiftX
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake (macOS Universal)
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build Release
+        run: cmake --build build --config Release --parallel
+
+      - name: Package macOS Bundles (preserve permissions)
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/PolyShiftX_artefacts/Release/AU/PolyShiftX.component dist/PolyShiftX-AU.zip
+          ditto -c -k --keepParent build/PolyShiftX_artefacts/Release/VST3/PolyShiftX.vst3 dist/PolyShiftX-VST3.zip
+          ditto -c -k --keepParent build/PolyShiftX_artefacts/Release/Standalone/PolyShiftX.app dist/PolyShiftX-Standalone.zip
+
+      - name: Upload macOS Plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: PolyShiftX-macOS-Plugins
+          path: dist/*.zip
